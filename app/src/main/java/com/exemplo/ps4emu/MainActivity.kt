@@ -18,20 +18,28 @@ class MainActivity : Activity() {
 
     companion object {
         private const val PICK_FILE = 1001
+        private var nativeLoaded = false
 
         init {
-            System.loadLibrary("ps4core")
+            try {
+                System.loadLibrary("ps4core")
+                nativeLoaded = true
+            } catch (_: UnsatisfiedLinkError) {
+                nativeLoaded = false
+            }
         }
     }
 
-    private lateinit var statusText: TextView
     private lateinit var rootLayout: LinearLayout
+    private lateinit var statusText: TextView
 
     external fun nativeCoreStatus(): String
 
     external fun nativeInspectElfHeader(path: String): String
 
     external fun nativeMemorySelfTest(): String
+
+    external fun nativeInspectPkg(path: String): String
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,18 +63,14 @@ class MainActivity : Activity() {
         }
 
         val version = TextView(this).apply {
-            text = "ANDROID EMULATOR v0.4.0"
+            text = "ANDROID EMULATOR v0.5.0"
             textSize = 13f
             gravity = Gravity.CENTER
-            setPadding(0, 8, 0, 24)
+            setPadding(0, 8, 0, 20)
         }
 
-        statusText = TextView(this).apply {
-            textSize = 15f
-            typeface = Typeface.MONOSPACE
-            setPadding(16, 16, 16, 16)
-            setTextIsSelectable(true)
-        }
+        rootLayout.addView(title)
+        rootLayout.addView(version)
 
         addButton("ATUALIZAR STATUS") {
             updateCoreStatus()
@@ -81,17 +85,15 @@ class MainActivity : Activity() {
         }
 
         addButton("SOBRE O EMULADOR") {
-            statusText.text =
-                "PS4 Revolution v0.4.0\n\n" +
-                "Native C++ Core\n" +
-                "ELF64 Inspector\n" +
-                "Virtual Memory Engine\n\n" +
-                "CPU x86-64: Em desenvolvimento\n" +
-                "Execucao de jogos: Nao implementada"
+            showAbout()
         }
 
-        rootLayout.addView(title)
-        rootLayout.addView(version)
+        statusText = TextView(this).apply {
+            textSize = 14f
+            typeface = Typeface.MONOSPACE
+            setPadding(16, 16, 16, 16)
+            setTextIsSelectable(true)
+        }
 
         val scroll = ScrollView(this).apply {
             addView(statusText)
@@ -116,6 +118,7 @@ class MainActivity : Activity() {
         val button = Button(this).apply {
             text = label
             isAllCaps = false
+
             setOnClickListener {
                 action()
             }
@@ -131,31 +134,45 @@ class MainActivity : Activity() {
     }
 
     private fun updateCoreStatus() {
+
+        if (!nativeLoaded) {
+            statusText.text =
+                "Biblioteca ps4core indisponivel."
+            return
+        }
+
         try {
             statusText.text = nativeCoreStatus()
         } catch (e: Exception) {
             statusText.text =
-                "Erro ao carregar o núcleo:\n${e.message}"
+                "Erro ao carregar status:\n${e.message}"
         } catch (e: UnsatisfiedLinkError) {
             statusText.text =
-                "Biblioteca nativa indisponível:\n${e.message}"
+                "Funcao JNI nao encontrada:\n${e.message}"
         }
     }
 
     private fun runMemoryTest() {
+
+        if (!nativeLoaded) {
+            statusText.text = "Nucleo nativo indisponivel."
+            return
+        }
+
         try {
-            statusText.text = "Executando Virtual Memory Engine..."
+            statusText.text = "Testando memoria virtual..."
             statusText.text = nativeMemorySelfTest()
         } catch (e: Exception) {
             statusText.text =
-                "Erro no teste de memória:\n${e.message}"
+                "Erro no teste:\n${e.message}"
         } catch (e: UnsatisfiedLinkError) {
             statusText.text =
-                "Função JNI não encontrada:\n${e.message}"
+                "Funcao de memoria nao encontrada."
         }
     }
 
     private fun openFilePicker() {
+
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
@@ -166,7 +183,7 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             Toast.makeText(
                 this,
-                "Não foi possível abrir os arquivos.",
+                "Nao foi possivel abrir os arquivos.",
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -183,8 +200,8 @@ class MainActivity : Activity() {
         if (requestCode == PICK_FILE &&
             resultCode == RESULT_OK
         ) {
-            data?.data?.let {
-                inspectFile(it)
+            data?.data?.let { uri ->
+                inspectFile(uri)
             }
         }
     }
@@ -193,22 +210,24 @@ class MainActivity : Activity() {
 
         statusText.text = "Analisando arquivo..."
 
-        var temp: File? = null
+        var tempFile: File? = null
 
         try {
-            temp = File.createTempFile(
+            val file = File.createTempFile(
                 "ps4_inspect_",
                 ".bin",
                 cacheDir
             )
 
+            tempFile = file
+
             contentResolver.openInputStream(uri)?.use { input ->
-                temp.outputStream().use { output ->
+                file.outputStream().use { output ->
                     input.copyTo(output)
                 }
             } ?: throw Exception("Falha ao abrir arquivo.")
 
-            val result = temp.inputStream().use { input ->
+            val result = file.inputStream().use { input ->
 
                 val header = ByteArray(4)
                 val count = input.read(header)
@@ -218,21 +237,27 @@ class MainActivity : Activity() {
                 } else {
 
                     val magic = header.joinToString("") {
-                        "%02X".format(it)
+                        "%02X".format(it.toInt() and 0xFF)
                     }
 
                     when (magic) {
 
                         "7F434E54" -> {
-                            "PKG reconhecido.\n\n" +
-                            "Inspeção básica concluída.\n" +
-                            "Instalação ainda não implementada."
+                            if (!nativeLoaded) {
+                                "Biblioteca nativa indisponivel."
+                            } else {
+                                nativeInspectPkg(file.absolutePath)
+                            }
                         }
 
                         "7F454C46" -> {
-                            nativeInspectElfHeader(
-                                temp.absolutePath
-                            )
+                            if (!nativeLoaded) {
+                                "Biblioteca nativa indisponivel."
+                            } else {
+                                nativeInspectElfHeader(
+                                    file.absolutePath
+                                )
+                            }
                         }
 
                         else -> {
@@ -253,10 +278,23 @@ class MainActivity : Activity() {
         } catch (e: UnsatisfiedLinkError) {
 
             statusText.text =
-                "Erro na função nativa:\n${e.message}"
+                "Erro na funcao nativa:\n${e.message}"
 
         } finally {
-            temp?.delete()
+            tempFile?.delete()
         }
+    }
+
+    private fun showAbout() {
+
+        statusText.text =
+            "PS4 REVOLUTION v0.5.0\n\n" +
+            "Native C++ Core: ENABLED\n" +
+            "ELF64 Inspector: ENABLED\n" +
+            "PKG Inspector: ENABLED\n" +
+            "Virtual Memory Engine: ENABLED\n\n" +
+            "CPU x86-64: Em desenvolvimento\n" +
+            "Instalacao de PKG: Nao implementada\n" +
+            "Execucao de jogos: Nao implementada"
     }
 }
