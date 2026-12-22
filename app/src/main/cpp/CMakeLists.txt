@@ -1,3 +1,4 @@
+
 cmake_minimum_required(VERSION 3.22.1)
 
 project(ps4core)
@@ -8,6 +9,7 @@ add_library(
     core.cpp
     elf_inspector.cpp
     memory_manager.cpp
+    pkg_inspector.cpp
 )
 
 target_compile_features(ps4core PRIVATE cxx_std_17)
