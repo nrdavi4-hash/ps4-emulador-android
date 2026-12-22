@@ -19,10 +19,7 @@ target_compile_options(
     -Wextra
 )
 
-find_library(
-    log-lib
-    log
-)
+find_library(log-lib log)
 
 target_link_libraries(
     ps4core
