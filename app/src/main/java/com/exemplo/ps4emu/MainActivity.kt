@@ -10,20 +10,22 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.view.Gravity
 import android.graphics.Typeface
+import java.io.File
 
 class MainActivity : Activity() {
 
     private lateinit var statusText: TextView
 
     companion object {
+        private const val PICK_FILE = 1001
+
         init {
             System.loadLibrary("ps4core")
         }
-
-        private const val PICK_FILE = 1001
     }
 
     external fun nativeCoreStatus(): String
+
     external fun nativeInspectElfHeader(path: String): String
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,7 +34,7 @@ class MainActivity : Activity() {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(32, 32, 32, 32)
+            setPadding(28, 28, 28, 28)
         }
 
         val title = TextView(this).apply {
@@ -44,13 +46,15 @@ class MainActivity : Activity() {
 
         statusText = TextView(this).apply {
             text = nativeCoreStatus()
-            textSize = 15f
-            setPadding(0, 32, 0, 32)
+            textSize = 14f
+            setPadding(0, 24, 0, 24)
         }
 
         val selectButton = Button(this).apply {
             text = "Selecionar PKG ou ELF"
-            setOnClickListener { openFilePicker() }
+            setOnClickListener {
+                openFilePicker()
+            }
         }
 
         layout.addView(title)
@@ -69,7 +73,7 @@ class MainActivity : Activity() {
         startActivityForResult(intent, PICK_FILE)
     }
 
-    @Deprecated("Deprecated in Android API")
+    @Deprecated("Deprecated Android API")
     override fun onActivityResult(
         requestCode: Int,
         resultCode: Int,
@@ -78,38 +82,71 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
 
         if (requestCode == PICK_FILE && resultCode == RESULT_OK) {
-            val uri: Uri = data?.data ?: return
-            inspectFile(uri)
+            data?.data?.let { inspectFile(it) }
         }
     }
 
     private fun inspectFile(uri: Uri) {
-        val name = uri.lastPathSegment ?: "Arquivo selecionado"
+        statusText.text = "Analisando arquivo..."
 
-        val result = contentResolver.openInputStream(uri)?.use { input ->
-            val header = ByteArray(4)
-            val count = input.read(header)
+        var temp: File? = null
 
-            if (count < 4) {
-                "Arquivo muito pequeno."
-            } else {
-                val magic = header.joinToString("") {
-                    "%02X".format(it)
+        try {
+            temp = File.createTempFile(
+                "ps4_inspect_",
+                ".bin",
+                cacheDir
+            )
+
+            contentResolver.openInputStream(uri)?.use { input ->
+                temp.outputStream().use { output ->
+                    input.copyTo(output)
                 }
+            } ?: throw Exception("Nao foi possivel abrir o arquivo.")
 
-                when (magic) {
-                    "7F434E54" ->
-                        "PKG reconhecido.\nNome: $name\nInspeção básica apenas."
+            val result = temp.inputStream().use { input ->
 
-                    "7F454C46" ->
-                        "ELF reconhecido.\nNome: $name\nUse a inspeção ELF nativa para análise adicional."
+                val header = ByteArray(4)
+                val count = input.read(header)
 
-                    else ->
-                        "Formato não reconhecido.\nMagic: $magic"
+                if (count < 4) {
+                    "Arquivo muito pequeno."
+                } else {
+
+                    val magic = header.joinToString("") {
+                        "%02X".format(it)
+                    }
+
+                    when (magic) {
+
+                        "7F434E54" -> {
+                            "PKG reconhecido.\n" +
+                            "Inspecao basica.\n" +
+                            "Instalacao nao implementada."
+                        }
+
+                        "7F454C46" -> {
+                            nativeInspectElfHeader(
+                                temp.absolutePath
+                            )
+                        }
+
+                        else -> {
+                            "Formato desconhecido.\nMagic: $magic"
+                        }
+                    }
                 }
             }
-        } ?: "Não foi possível ler o arquivo."
 
-        statusText.text = result
+            statusText.text = result
+
+        } catch (e: Exception) {
+
+            statusText.text =
+                "Erro: ${e.message ?: "falha desconhecida"}"
+
+        } finally {
+            temp?.delete()
+        }
     }
 }
