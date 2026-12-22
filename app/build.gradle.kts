@@ -1,45 +1,12 @@
-
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    id("com.google.gms.google-services")
 }
 
-android {
-    namespace = "com.exemplo.ps4emu"
-    compileSdk = 35
+dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-auth")
 
-    defaultConfig {
-        applicationId = "com.exemplo.ps4emu"
-        minSdk = 29
-        targetSdk = 35
-
-        versionCode = 22
-        versionName = "2.0"
-
-        ndk {
-            abiFilters += "arm64-v8a"
-        }
-
-        externalNativeBuild {
-            cmake {
-                cppFlags += "-std=c++17"
-            }
-        }
-    }
-
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 }
