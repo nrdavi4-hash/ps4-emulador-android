@@ -5,11 +5,11 @@
     <application
         android:allowBackup="false"
         android:label="PS4 Emulator Android"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:supportsRtl="true">
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.exemplo.ps4emu.MainActivity"
             android:exported="true">
 
             <intent-filter>
