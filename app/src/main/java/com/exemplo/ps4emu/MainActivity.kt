@@ -182,10 +182,14 @@ class PS4Dashboard(private val activity: Activity) : View(activity) {
 
         val labelY = 474f
         text(c, names[selected], 510f, labelY, 46f, white)
-        text(
-            "Explore novidades, jogos e conteúdos do PlayStation.",
-            512f, 525f, 19f,
-            Color.rgb(205, 220, 255)
+        
+text(
+    c,
+    "Explore novidades, jogos e conteúdos do PlayStation.",
+    512f, 525f, 19f,
+    Color.rgb(205, 220, 255)
+)
+
         )
 
         rounded(
