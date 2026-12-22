@@ -11,7 +11,7 @@
 
 namespace ps4 {
 
-constexpr uint64_t PAGE_SIZE = 4096;
+constexpr uint64_t GUEST_PAGE_SIZE = 4096;
 constexpr uint64_t MAX_MEMORY = 256ULL * 1024 * 1024;
 
 struct Region {
