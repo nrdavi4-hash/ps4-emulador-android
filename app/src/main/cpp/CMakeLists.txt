@@ -1,57 +1,38 @@
 
 cmake_minimum_required(VERSION 3.22.1)
 
-project(PS4_REVOLUTION)
+project(PS4_REVOLUTION LANGUAGES C CXX)
 
-# C++ configuration
+# C++17
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Native emulator library
+# Biblioteca nativa principal
 add_library(
     ps4revolution
     SHARED
 
-    # Package system
     pkg_inspector.cpp
-
-    # SFO parser
     sfo_parser.cpp
-
-    # CPU engine
-    cpu_engine.cpp
+    guest_loader.cpp
     guest_cpu.cpp
+
+    cpu_engine.cpp
     x86_decoder.cpp
     arm64_backend.cpp
-
-    # Memory system
     virtual_memory.cpp
 
-    # Executable loader
-    guest_loader.cpp
     elf_loader.cpp
-
-    # Kernel
     syscall_table.cpp
     ps4_kernel.cpp
 
-    # Graphics
     gpu_renderer.cpp
-
-    # Game management
     game_manager.cpp
     game_runner.cpp
 )
 
-# Include native headers
-target_include_directories(
-    ps4revolution
-    PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}
-)
-
-# Compiler options
+# Configurações de compilação
 target_compile_options(
     ps4revolution
     PRIVATE
@@ -60,20 +41,20 @@ target_compile_options(
     -Wextra
 )
 
-# Android system libraries
+# Bibliotecas Android
 find_library(
-    log-lib
+    android_log
     log
 )
 
 find_library(
-    android-lib
+    android_native
     android
 )
 
 target_link_libraries(
     ps4revolution
     PRIVATE
-    ${log-lib}
-    ${android-lib}
+    ${android_log}
+    ${android_native}
 )
