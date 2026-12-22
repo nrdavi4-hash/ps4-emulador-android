@@ -1,4 +1,3 @@
-
 cmake_minimum_required(VERSION 3.22.1)
 
 project(ps4core)
@@ -8,6 +7,7 @@ add_library(
     SHARED
     core.cpp
     elf_inspector.cpp
+    memory_manager.cpp
 )
 
 target_compile_features(ps4core PRIVATE cxx_std_17)
@@ -17,6 +17,7 @@ target_compile_options(
     PRIVATE
     -Wall
     -Wextra
+    -Wpedantic
 )
 
 find_library(log-lib log)
