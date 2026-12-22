@@ -9,8 +9,8 @@ android {
         applicationId = "com.exemplo.ps4emu"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.12"
         ndk { abiFilters += "arm64-v8a" }
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
