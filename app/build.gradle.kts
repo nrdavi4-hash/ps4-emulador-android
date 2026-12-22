@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.ps4revolution"
+    namespace = "com.exemplo.ps4emu"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.ps4revolution"
+        applicationId = "com.exemplo.ps4emu"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -17,10 +17,10 @@ android {
     }
 
     buildTypes {
-        release {
+        debug {
             isMinifyEnabled = false
         }
-        debug {
+        release {
             isMinifyEnabled = false
         }
     }
